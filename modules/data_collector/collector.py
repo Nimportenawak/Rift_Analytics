@@ -1,3 +1,4 @@
+import json
 import os
 
 import requests
@@ -45,11 +46,6 @@ class RiotDataCollector:
         )
 
     def get_match_ids_by_puuid(self, puuid: str, count: int = 20) -> list:
-        """
-        Étape 2 : Récupérer une liste de Match IDs à partir du PUUID d'un joueur.
-        Endpoint ciblé : /lol/match/v5/matches/by-puuid/{puuid}/ids
-        """
-
         response = self._make_request(
             url=f"{self.routing_url}/lol/match/v5/matches/by-puuid/{puuid}/ids?count={count}&type=ranked"
         )
@@ -61,57 +57,57 @@ class RiotDataCollector:
         )
 
     def fetch_and_save_match_data(self, match_id: str):
-        """
-        Étape 3 : Télécharger les données globales du match ET la timeline,
-        puis les sauvegarder dans des fichiers JSON locaux.
-        Endpoints ciblés :
-          - Match global : /lol/match/v5/matches/{matchId}
-          - Timeline : /lol/match/v5/matches/{matchId}/timeline
-        """
-        pass
+        os.makedirs("data_raw/matches", exist_ok=True)
+        os.makedirs("data_raw/timelines", exist_ok=True)
+
+        match_response = self._make_request(
+            url=f"{self.routing_url}/lol/match/v5/matches/{match_id}"
+        )
+        timeline_response = self._make_request(
+            url=f"{self.routing_url}/lol/match/v5/matches/{match_id}/timeline"
+        )
+
+        match_file_path = f"data_raw/matches/{match_id}.json"
+        with open(match_file_path, "w") as f:
+            json.dump(match_response, f, indent=4)
+
+        timeline_file_path = f"data_raw/timelines/{match_id}_timeline.json"
+        with open(timeline_file_path, "w") as f:
+            json.dump(timeline_response, f, indent=4)
 
 
 if __name__ == "__main__":
-    # Instantiate the data collector
     collector = RiotDataCollector()
 
-    # Target a high-elo pro player for testing (e.g., Faker on KR, or a LFL pro on EUW)
-    # Replace with an active Riot ID that matches your routing region
     test_game_name = "Cabochad"
     test_tag_line = "546"
 
     print(
-        f"--- Starting Riot API Connection Test for {test_game_name}#{test_tag_line} ---"
+        f"--- Starting Full Data Collection Test for {test_game_name}#{test_tag_line} ---"
     )
 
     try:
-        # Step 1: Fetch PUUID
         print("Fetching PUUID...")
         player_puuid = collector.get_puuid_by_riot_id(test_game_name, test_tag_line)
         print(f"Successfully retrieved PUUID: {player_puuid}\n")
 
-        # Step 2: Fetch Match IDs
         print("Fetching recent ranked match IDs...")
-        match_ids = collector.get_match_ids_by_puuid(player_puuid, count=5)
-        print(f"Successfully retrieved {len(match_ids)} matches:")
-        print(match_ids)
-        print("\n--- Test Completed Successfully! ---")
+        match_ids = collector.get_match_ids_by_puuid(player_puuid, count=3)
+        print(f"Found {len(match_ids)} matches to download: {match_ids}\n")
+
+        print("Starting matches download...")
+        for match_id in match_ids:
+            print(f"-> Downloading data for match: {match_id}...")
+            collector.fetch_and_save_match_data(match_id)
+
+        print("\n--- All downloads completed successfully! ---")
+        print("Check your 'data_raw/' folder to see your fresh JSON datasets.")
 
     except PermissionError as e:
         print(f"[AUTH ERROR] Access denied: {e}")
-        print(
-            "Please check that your RIOT_API_KEY in the .env file is correct and not expired."
-        )
-
     except FileNotFoundError as e:
-        print(f"[DATA ERROR] Player or resource not found: {e}")
-        print(
-            f"Could not find the account {test_game_name}#{test_tag_line}. Verify the spelling and region."
-        )
-
+        print(f"[DATA ERROR] Resource not found: {e}")
     except ConnectionError as e:
         print(f"[NETWORK ERROR] Connection failed: {e}")
-        print("Please check your internet connection or Riot API status.")
-
     except Exception as e:
-        print(f"[UNEXPECTED ERROR] An unhandled exception occurred: {e}")
+        print(f"[UNEXPECTED ERROR] {e}")
