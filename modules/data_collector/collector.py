@@ -9,8 +9,12 @@ load_dotenv()
 
 class RiotDataCollector:
     def __init__(self):
-        self.api_key = os.getenv("RIOT_API_KEY")
-        self.headers = {"X-Riot-Token": self.api_key}
+        api_key = os.getenv("RIOT_API_KEY")
+        if not api_key:
+            raise ValueError("Environment variable 'RIOT_API_KEY' is wrong or missing")
+
+        self.api_key: str = api_key
+        self.headers: dict[str, str] = {"X-Riot-Token": self.api_key}
         self.routing_url = "https://europe.api.riotgames.com"
         self.platform_url = "https://euw1.api.riotgames.com"
 
