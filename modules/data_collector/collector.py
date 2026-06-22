@@ -1,5 +1,6 @@
 import json
 import os
+import time
 
 import requests
 from dotenv import load_dotenv
@@ -96,16 +97,24 @@ if __name__ == "__main__":
         print(f"Successfully retrieved PUUID: {player_puuid}\n")
 
         print("Fetching recent ranked match IDs...")
-        match_ids = collector.get_match_ids_by_puuid(player_puuid, count=3)
+        match_ids = collector.get_match_ids_by_puuid(player_puuid, count=50)
         print(f"Found {len(match_ids)} matches to download: {match_ids}\n")
 
         print("Starting matches download...")
+        downloaded_count = 0
+
         for match_id in match_ids:
+            match_file_path = f"data_raw/matches/{match_id}.json"
+
+            if os.path.exists(match_file_path):
+                print(f"Match {match_id} already exists locally. Skipping download.")
+                continue
+
             print(f"-> Downloading data for match: {match_id}...")
             collector.fetch_and_save_match_data(match_id)
+            downloaded_count += 1
 
-        print("\n--- All downloads completed successfully! ---")
-        print("Check your 'data_raw/' folder to see your fresh JSON datasets.")
+            time.sleep(1.2)
 
     except PermissionError as e:
         print(f"[AUTH ERROR] Access denied: {e}")
