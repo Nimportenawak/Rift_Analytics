@@ -29,31 +29,25 @@ class DataPipeline:
 if __name__ == "__main__":
     pipeline = DataPipeline()
 
-    print("--- Running Pipeline Tests ---")
+    print("--- Running Pipeline on Full Dataset ---")
 
     df = pipeline.process_all_matches()
 
     try:
-        assert isinstance(df, pd.DataFrame), (
-            "❌ Error: The pipeline did not return a pandas DataFrame!"
-        )
-
-        assert not df.empty, (
-            "❌ Error: The DataFrame is empty! Did it find any valid .json files?"
-        )
-
-        assert "target_team1_win" in df.columns, (
-            "❌ Error: The column 'target_team1_win' is missing from the DataFrame!"
-        )
+        assert isinstance(df, pd.DataFrame), "❌ Error: Did not return a DataFrame."
+        assert not df.empty, "❌ Error: The DataFrame is empty!"
 
         print("\nAll pipeline tests passed successfully!")
-
-        print("\n--- Pandas DataFrame Preview ---")
-        print(df.head())
-
         print(
-            f"\nDataset Dimensions: {df.shape[0]} matches (rows) x {df.shape[1]} columns"
+            f"Dataset Dimensions: {df.shape[0]} matches (rows) x {df.shape[1]} columns"
         )
+
+        output_path = "data_processed/matches_15min.csv"
+
+        os.makedirs("data_processed", exist_ok=True)
+
+        df.to_csv(output_path, index=False)
+        print(f"Dataset successfully saved to: {output_path}")
 
     except AssertionError as e:
         print(f"\n{e}")

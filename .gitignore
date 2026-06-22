@@ -2,3 +2,4 @@
 venv/
 data_raw/
 __pycache__/
+data_processed/

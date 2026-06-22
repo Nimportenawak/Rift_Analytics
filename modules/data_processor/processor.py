@@ -30,18 +30,27 @@ class RiotDataProcessor:
 
         match_features: dict[str, str | int] = {"match_id": match_id}
 
-        players = timeline_data["info"]["frames"][15]["participantFrames"]
+        try:
+            if len(timeline_data["info"]["frames"]) <= 15:
+                print(f"Match {match_id} ended before 15 minutes. Skipping.")
+                return None
 
-        mapping = {
-            "gold": ["totalGold"],
-            "xp": ["xp"],
-            "cs": ["minionsKilled", "jungleMinionsKilled"],
-        }
+            players = timeline_data["info"]["frames"][15]["participantFrames"]
 
-        for pid, stats in players.items():
-            for suffix, riot_keys in mapping.items():
-                total_value = sum(stats[key] for key in riot_keys)
-                match_features[f"p{pid}_{suffix}"] = total_value
+            mapping = {
+                "gold": ["totalGold"],
+                "xp": ["xp"],
+                "cs": ["minionsKilled", "jungleMinionsKilled"],
+            }
+
+            for pid, stats in players.items():
+                for suffix, riot_keys in mapping.items():
+                    total_value = sum(stats[key] for key in riot_keys)
+                    match_features[f"p{pid}_{suffix}"] = total_value
+
+        except (KeyError, IndexError) as e:
+            print(f"Could not parse timeline for match {match_id}: {e}")
+            return None
 
         return match_features
 
