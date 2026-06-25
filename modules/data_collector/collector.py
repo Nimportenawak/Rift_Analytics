@@ -61,9 +61,9 @@ class RiotDataCollector:
             "Riot API did not return the expected list format for match IDs."
         )
 
-    def fetch_and_save_match_data(self, match_id: str):
-        os.makedirs("data_raw/matches", exist_ok=True)
-        os.makedirs("data_raw/timelines", exist_ok=True)
+    def fetch_and_save_match_data(self, match_id: str, base_dir: str = "data_raw"):
+        os.makedirs(f"{base_dir}/matches", exist_ok=True)
+        os.makedirs(f"{base_dir}/timelines", exist_ok=True)
 
         match_response = self._make_request(
             url=f"{self.routing_url}/lol/match/v5/matches/{match_id}"
@@ -72,11 +72,11 @@ class RiotDataCollector:
             url=f"{self.routing_url}/lol/match/v5/matches/{match_id}/timeline"
         )
 
-        match_file_path = f"data_raw/matches/{match_id}.json"
+        match_file_path = f"{base_dir}/matches/{match_id}.json"
         with open(match_file_path, "w") as f:
             json.dump(match_response, f, indent=4)
 
-        timeline_file_path = f"data_raw/timelines/{match_id}_timeline.json"
+        timeline_file_path = f"{base_dir}/timelines/{match_id}_timeline.json"
         with open(timeline_file_path, "w") as f:
             json.dump(timeline_response, f, indent=4)
 
@@ -84,8 +84,13 @@ class RiotDataCollector:
 if __name__ == "__main__":
     collector = RiotDataCollector()
 
-    test_game_name = "Cabochad"
-    test_tag_line = "546"
+    # --- High-ELO / Pro Player Test Configuration ---
+    # To stress-test our model and pipeline against elite macro play,
+    # we target "Caliste" (KC NEXT ADKING#EUW), a professional LoL player.
+    # This allows us to benchmark the model's accuracy on Challenger-level data distributions.
+    test_game_name = "KC NEXT ADKING"
+    test_tag_line = "EUW"
+    target_dir = "data_raw_caliste"
 
     print(
         f"--- Starting Full Data Collection Test for {test_game_name}#{test_tag_line} ---"
@@ -97,21 +102,21 @@ if __name__ == "__main__":
         print(f"Successfully retrieved PUUID: {player_puuid}\n")
 
         print("Fetching recent ranked match IDs...")
-        match_ids = collector.get_match_ids_by_puuid(player_puuid, count=50)
+        match_ids = collector.get_match_ids_by_puuid(player_puuid, count=100)
         print(f"Found {len(match_ids)} matches to download: {match_ids}\n")
 
         print("Starting matches download...")
         downloaded_count = 0
 
         for match_id in match_ids:
-            match_file_path = f"data_raw/matches/{match_id}.json"
+            match_file_path = f"{target_dir}/matches/{match_id}.json"
 
             if os.path.exists(match_file_path):
                 print(f"Match {match_id} already exists locally. Skipping download.")
                 continue
 
             print(f"-> Downloading data for match: {match_id}...")
-            collector.fetch_and_save_match_data(match_id)
+            collector.fetch_and_save_match_data(match_id, base_dir=target_dir)
             downloaded_count += 1
 
             time.sleep(1.2)

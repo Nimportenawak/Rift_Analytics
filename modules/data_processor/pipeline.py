@@ -5,8 +5,8 @@ from processor import RiotDataProcessor
 
 
 class DataPipeline:
-    def __init__(self) -> None:
-        self.processor = RiotDataProcessor()
+    def __init__(self, base_dir: str = "data_raw") -> None:
+        self.processor = RiotDataProcessor(base_dir=base_dir)
         self.match_dir = self.processor.matches_dir
 
     def process_all_matches(self) -> pd.DataFrame:
@@ -27,22 +27,29 @@ class DataPipeline:
 
 
 if __name__ == "__main__":
-    pipeline = DataPipeline()
+    DATASET_NAME = "caliste"
 
-    print("--- Running Pipeline on Full Dataset ---")
+    if DATASET_NAME == "caliste":
+        source_dir = "data_raw_caliste"
+        output_path = "data_processed/matches_caliste_15min.csv"
+    else:
+        source_dir = "data_raw"
+        output_path = "data_processed/matches_15min.csv"
+
+    pipeline = DataPipeline(base_dir=source_dir)
+
+    print(f"--- Running Pipeline on {DATASET_NAME.upper()} Dataset ---")
 
     df = pipeline.process_all_matches()
 
     try:
-        assert isinstance(df, pd.DataFrame), "❌ Error: Did not return a DataFrame."
-        assert not df.empty, "❌ Error: The DataFrame is empty!"
+        assert isinstance(df, pd.DataFrame), "Error: Did not return a DataFrame."
+        assert not df.empty, "Error: The DataFrame is empty!"
 
         print("\nAll pipeline tests passed successfully!")
         print(
             f"Dataset Dimensions: {df.shape[0]} matches (rows) x {df.shape[1]} columns"
         )
-
-        output_path = "data_processed/matches_15min.csv"
 
         os.makedirs("data_processed", exist_ok=True)
 

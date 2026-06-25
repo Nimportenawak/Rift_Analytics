@@ -3,9 +3,9 @@ import os
 
 
 class RiotDataProcessor:
-    def __init__(self) -> None:
-        self.matches_dir = "data_raw/matches"
-        self.timelines_dir = "data_raw/timelines"
+    def __init__(self, base_dir: str = "data_raw") -> None:
+        self.matches_dir = f"{base_dir}/matches"
+        self.timelines_dir = f"{base_dir}/timelines"
 
     def load_match_json(self, match_id: str) -> dict | None:
         file_path = f"{self.matches_dir}/{match_id}.json"
@@ -60,7 +60,6 @@ class RiotDataProcessor:
             return None
 
         participants = data["info"]["participants"]
-
         player_1_win = participants[0]["win"]
 
         # 1 for Win (event occurred), 0 for Loss (event did not occur)
@@ -74,7 +73,6 @@ if __name__ == "__main__":
     print("--- Running Component Tests ---")
 
     features = processor.extract_15min_features(test_id)
-
     outcome = processor.extract_match_outcome(test_id)
 
     if features is not None and outcome is not None:
